@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Save the Prince! - Adventure Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f5f0e8;
+    font-family: 'Patrick Hand', cursive;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  canvas {
+    border: 4px solid #3a3a3a;
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 #3a3a3a;
+    background: #faf6ee;
+    display: block;
+  }
+
+  #ui-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #ui-overlay.active { pointer-events: all; }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+    background: rgba(250, 246, 238, 0.95);
+    border: 3px solid #3a3a3a;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 #3a3a3a;
+    max-width: 520px;
+    width: 90%;
+  }
+
+  .screen.visible { display: flex; }
+
+  .screen h1 {
+    font-family: 'Caveat', cursive;
+    font-size: 2.6em;
+    color: #d4526e;
+    margin-bottom: 10px;
+    line-height: 1.1;
+  }
+
+  .screen h2 {
+    font-family: 'Caveat', cursive;
+    font-size: 1.8em;
+    color: #3a3a3a;
+    margin-bottom: 10px;
+  }
+
+  .screen p {
+    font-size: 1.25em;
+    color: #555;
+    margin-bottom: 18px;
+    line-height: 1.4;
+  }
+
+  .btn {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.3em;
+    padding: 12px 36px;
+    background: #d4526e;
+    color: #fff;
+    border: 3px solid #3a3a3a;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #3a3a3a;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #3a3a3a;
+  }
+
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 #3a3a3a;
+  }
+
+  .riddle-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .riddle-btn {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.15em;
+    padding: 10px 20px;
+    background: #faf6ee;
+    color: #3a3a3a;
+    border: 2px solid #3a3a3a;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .riddle-btn:hover {
+    background: #ffe8a3;
+    transform: translateX(4px);
+  }
+
+  .hearts { font-size: 1.4em; margin-bottom: 8px; color: #d4526e; }
+
+  #mobile-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 0;
+    width: 100%;
+    display: none;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .mobile-btn-group {
+    display: flex;
+    gap: 10px;
+    pointer-events: all;
+  }
+
+  .mobile-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 3px solid #3a3a3a;
+    background: rgba(250, 246, 238, 0.85);
+    font-size: 1.6em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #3a3a3a;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  @media (pointer: coarse) {
+    #mobile-controls { display: flex; }
+  }
+
+  .name-input {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.3em;
+    padding: 10px 20px;
+    border: 3px solid #3a3a3a;
+    border-radius: 8px;
+    background: #fff;
+    color: #3a3a3a;
+    text-align: center;
+    width: 220px;
+    margin-bottom: 16px;
+    outline: none;
+    box-shadow: 2px 2px 0 #3a3a3a;
+  }
+
+  .name-input:focus {
+    border-color: #d4526e;
+    box-shadow: 2px 2px 0 #d4526e;
+  }
+
+  .linkedin-link {
+    color: #d4526e;
+    text-decoration: underline;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="ui-overlay" class="active">
+  <!-- Title Screen -->
+  <div class="screen visible" id="title-screen">
+    <h1>Save the Prince!</h1>
+    <p>You stumble and fall through your screen into a mysterious sketch world. The prince has been captured and locked in a castle far away. Only you can save him!</p>
+    <input type="text" class="name-input" id="player-name-input" placeholder="Enter your name..." maxlength="20" onkeydown="if(event.key==='Enter')submitName()" />
+    <p style="font-size:0.95em; color:#888;">Arrow keys / WASD to move, Space to jump</p>
+    <button class="btn" onclick="submitName()">Begin Adventure</button>
+  </div>
+
+  <!-- Intro Falling Animation Screen -->
+  <div class="screen" id="intro-screen">
+    <h2>Falling into the sketch world...</h2>
+    <p id="intro-text">You reach for your phone and suddenly the screen glows bright...</p>
+  </div>
+
+  <!-- Level Intro -->
+  <div class="screen" id="level-intro-screen">
+    <h2 id="level-intro-title">Level 1</h2>
+    <p id="level-intro-desc"></p>
+    <button class="btn" onclick="startLevel()">Let's Go!</button>
+  </div>
+
+  <!-- Riddle Screen -->
+  <div class="screen" id="riddle-screen">
+    <h2>A mysterious gate blocks the path!</h2>
+    <p id="riddle-text"></p>
+    <div class="riddle-options" id="riddle-options"></div>
+    <p id="riddle-feedback" style="margin-top:12px; font-size:1.1em; color:#d4526e;"></p>
+  </div>
+
+  <!-- Game Over -->
+  <div class="screen" id="gameover-screen">
+    <h1>Oh no!</h1>
+    <p id="gameover-text">You stumbled on your quest. But every hero gets back up!</p>
+    <button class="btn" onclick="retryLevel()">Try Again</button>
+  </div>
+
+  <!-- Victory Screen -->
+  <div class="screen" id="victory-screen">
+    <h1 id="victory-title">You Saved the Prince!</h1>
+    <p style="font-size:1.3em; line-height:1.6; color:#3a3a3a; margin-bottom:20px;">If you liked this, give me a follow on LinkedIn: <a class="linkedin-link" href="https://linkedin.com/in/juan-joy" target="_blank">linkedin.com/in/juan-joy</a></p>
+    <div class="hearts" id="final-score"></div>
+    <button class="btn" onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<div id="mobile-controls">
+  <div class="mobile-btn-group">
+    <button class="mobile-btn" id="btn-left">&#9664;</button>
+    <button class="mobile-btn" id="btn-right">&#9654;</button>
+  </div>
+  <div class="mobile-btn-group">
+    <button class="mobile-btn" id="btn-jump">&#9650;</button>
+  </div>
+</div>
+
+<script>
+// ============================================
+// GAME ENGINE
+// ============================================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// Responsive canvas
+function resizeCanvas() {
+  const maxW = Math.min(window.innerWidth - 32, 800);
+  const maxH = Math.min(window.innerHeight - 32, 500);
+  const ratio = 800 / 500;
+  if (maxW / maxH > ratio) {
+    canvas.height = maxH;
+    canvas.width = maxH * ratio;
+  } else {
+    canvas.width = maxW;
+    canvas.height = maxW / ratio;
+  }
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const W = 800, H = 500; // internal resolution
+const GRAVITY = 0.55;
+const JUMP_FORCE = -12.5;
+const MOVE_SPEED = 2.8;
+
+let gameState = 'title'; // title, intro, playing, riddle, gameover, victory
+let currentLevel = 0;
+let coins = 0;
+let hearts = 3;
+let cameraX = 0;
+let frameCount = 0;
+let introTimer = 0;
+let fallingY = -100;
+let playerName = 'Hero';
+
+function submitName() {
+  const input = document.getElementById('player-name-input').value.trim();
+  playerName = input || 'Hero';
+  startIntro();
+}
+
+// Keys
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// Mobile controls
+let mobileLeft = false, mobileRight = false, mobileJump = false;
+const btnL = document.getElementById('btn-left');
+const btnR = document.getElementById('btn-right');
+const btnJ = document.getElementById('btn-jump');
+btnL.addEventListener('touchstart', e => { e.preventDefault(); mobileLeft = true; });
+btnL.addEventListener('touchend', e => { mobileLeft = false; });
+btnR.addEventListener('touchstart', e => { e.preventDefault(); mobileRight = true; });
+btnR.addEventListener('touchend', e => { mobileRight = false; });
+btnJ.addEventListener('touchstart', e => { e.preventDefault(); mobileJump = true; });
+btnJ.addEventListener('touchend', e => { mobileJump = false; });
+
+// ============================================
+// PLAYER
+// ============================================
+const player = {
+  x: 80, y: 300, w: 28, h: 40,
+  vx: 0, vy: 0,
+  onGround: false,
+  facing: 1,
+  walkFrame: 0,
+  dead: false
+};
+
+function resetPlayer() {
+  player.x = 80;
+  player.y = 300;
+  player.vx = 0;
+  player.vy = 0;
+  player.onGround = false;
+  player.dead = false;
+  player.facing = 1;
+}
+
+// ============================================
+// LEVEL DATA
+// ============================================
+const levels = [
+  { // Level 1 — Enchanted Forest
+    name: "The Enchanted Forest",
+    desc: "You find yourself in a strange sketched forest. Jump across gaps, avoid the creatures, and collect gems to reach the gate!",
+    bgColor: '#faf6ee',
+    groundColor: '#8bc34a',
+    skyElements: 'trees',
+    platforms: [
+      // Ground segments (y=440, h=60) - smaller gaps
+      {x:0, y:440, w:320, h:60, type:'ground'},
+      {x:370, y:440, w:240, h:60, type:'ground'},
+      {x:660, y:440, w:280, h:60, type:'ground'},
+      {x:990, y:440, w:200, h:60, type:'ground'},
+      {x:1240, y:440, w:320, h:60, type:'ground'},
+      {x:1610, y:440, w:240, h:60, type:'ground'},
+      {x:1900, y:440, w:380, h:60, type:'ground'},
+      {x:2330, y:440, w:470, h:60, type:'ground'},
+      // Floating platforms - wider and closer
+      {x:220, y:350, w:120, h:18, type:'platform'},
+      {x:440, y:320, w:110, h:18, type:'platform'},
+      {x:720, y:310, w:130, h:18, type:'platform'},
+      {x:1040, y:340, w:110, h:18, type:'platform'},
+      {x:1340, y:310, w:120, h:18, type:'platform'},
+      {x:1520, y:280, w:110, h:18, type:'platform'},
+      {x:1720, y:350, w:120, h:18, type:'platform'},
+      {x:2050, y:320, w:140, h:18, type:'platform'},
+    ],
+    enemies: [
+      {x:480, y:408, w:30, h:30, type:'mushroom', startX:460, endX:560, speed:1.2, dir:1},
+      {x:700, y:408, w:30, h:30, type:'mushroom', startX:660, endX:880, speed:1, dir:1},
+      {x:1300, y:408, w:30, h:30, type:'mushroom', startX:1250, endX:1500, speed:1.4, dir:-1},
+      {x:2000, y:408, w:30, h:30, type:'mushroom', startX:1950, endX:2250, speed:1.1, dir:1},
+      {x:2500, y:408, w:30, h:30, type:'mushroom', startX:2400, endX:2700, speed:0.9, dir:-1},
+    ],
+    coinsList: [
+      {x:220, y:300, collected:false},
+      {x:480, y:270, collected:false},
+      {x:730, y:260, collected:false},
+      {x:1080, y:290, collected:false},
+      {x:1380, y:260, collected:false},
+      {x:1700, y:410, collected:false},
+      {x:2150, y:270, collected:false},
+      {x:2550, y:410, collected:false},
+    ],
+    goalX: 2700,
+    totalWidth: 2800
+  },
+  { // Level 2 — The Castle
+    name: "The Dark Castle",
+    desc: "The castle looms ahead. Fire traps, crumbling floors, and fierce guards stand between you and the prince. Be brave!",
+    bgColor: '#e8e0d4',
+    groundColor: '#7a7a7a',
+    skyElements: 'castle',
+    platforms: [
+      // Ground - smaller gaps
+      {x:0, y:440, w:280, h:60, type:'ground'},
+      {x:330, y:440, w:210, h:60, type:'ground'},
+      {x:590, y:440, w:170, h:60, type:'ground'},
+      {x:810, y:440, w:240, h:60, type:'ground'},
+      {x:1100, y:440, w:200, h:60, type:'ground'},
+      {x:1350, y:440, w:220, h:60, type:'ground'},
+      {x:1620, y:440, w:180, h:60, type:'ground'},
+      {x:1850, y:440, w:240, h:60, type:'ground'},
+      {x:2140, y:440, w:510, h:60, type:'ground'},
+      // Floating - wider and closer
+      {x:160, y:350, w:110, h:18, type:'platform'},
+      {x:380, y:310, w:100, h:18, type:'platform'},
+      {x:610, y:340, w:110, h:18, type:'platform'},
+      {x:860, y:300, w:120, h:18, type:'platform'},
+      {x:1060, y:350, w:100, h:18, type:'platform'},
+      {x:1210, y:280, w:110, h:18, type:'platform'},
+      {x:1420, y:320, w:120, h:18, type:'platform'},
+      {x:1680, y:290, w:100, h:18, type:'platform'},
+      {x:1890, y:340, w:130, h:18, type:'platform'},
+      {x:2090, y:300, w:110, h:18, type:'platform'},
+    ],
+    enemies: [
+      {x:370, y:408, w:30, h:30, type:'knight', startX:330, endX:490, speed:1.5, dir:1},
+      {x:850, y:408, w:30, h:30, type:'knight', startX:800, endX:980, speed:1.3, dir:-1},
+      {x:1150, y:408, w:30, h:30, type:'knight', startX:1100, endX:1230, speed:1.6, dir:1},
+      {x:1400, y:408, w:30, h:30, type:'knight', startX:1350, endX:1510, speed:1.4, dir:-1},
+      {x:1880, y:408, w:30, h:30, type:'knight', startX:1850, endX:2030, speed:1.2, dir:1},
+      {x:2250, y:408, w:30, h:30, type:'knight', startX:2150, endX:2500, speed:1, dir:1},
+    ],
+    fireTraps: [
+      {x:520, y:410, timer:0, interval:100, active:false},
+      {x:760, y:410, timer:30, interval:90, active:false},
+      {x:1580, y:410, timer:50, interval:80, active:false},
+      {x:2050, y:410, timer:10, interval:110, active:false},
+    ],
+    coinsList: [
+      {x:180, y:300, collected:false},
+      {x:400, y:260, collected:false},
+      {x:630, y:290, collected:false},
+      {x:880, y:240, collected:false},
+      {x:1080, y:300, collected:false},
+      {x:1230, y:220, collected:false},
+      {x:1450, y:270, collected:false},
+      {x:1730, y:230, collected:false},
+      {x:2200, y:410, collected:false},
+      {x:2400, y:410, collected:false},
+    ],
+    goalX: 2550,
+    totalWidth: 2650
+  }
+];
+
+// Riddles
+const riddles = [
+  {
+    question: "I have cities, but no houses live there. I have mountains, but no trees grow. I have water, but no fish swim. What am I?",
+    options: ["A map", "A painting", "A dream", "A desert"],
+    answer: 0
+  },
+  {
+    question: "I have keys but no locks. I have space but no room. You can enter but can't go inside. What am I?",
+    options: ["A piano", "A keyboard", "A treasure chest", "A hotel"],
+    answer: 1
+  }
+];
+
+let currentRiddleIndex = 0;
+let levelData;
+
+// ============================================
+// DRAWING HELPERS (hand-drawn style)
+// ============================================
+function sketchLine(x1, y1, x2, y2, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width || 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  // Add slight wobble for hand-drawn feel
+  const steps = 6;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const px = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 1.5;
+    const py = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 1.5;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+
+function sketchRect(x, y, w, h, fill, stroke) {
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke || '#3a3a3a';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  // Slightly wobbly rectangle
+  ctx.beginPath();
+  const off = () => (Math.random() - 0.5) * 2;
+  ctx.moveTo(x + off(), y + off());
+  ctx.lineTo(x + w + off(), y + off());
+  ctx.lineTo(x + w + off(), y + h + off());
+  ctx.lineTo(x + off(), y + h + off());
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function sketchCircle(cx, cy, r, fill, stroke) {
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke || '#3a3a3a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let a = 0; a < Math.PI * 2; a += 0.3) {
+    const rr = r + (Math.random() - 0.5) * 2;
+    const px = cx + Math.cos(a) * rr;
+    const py = cy + Math.sin(a) * rr;
+    if (a === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawText(text, x, y, size, color, align) {
+  ctx.font = `${size}px 'Patrick Hand', cursive`;
+  ctx.fillStyle = color || '#3a3a3a';
+  ctx.textAlign = align || 'left';
+  ctx.fillText(text, x, y);
+}
+
+// ============================================
+// DRAWING FUNCTIONS
+// ============================================
+function drawBackground() {
+  // Paper texture background
+  ctx.fillStyle = levelData ? levelData.bgColor : '#faf6ee';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle grid lines for notebook feel
+  ctx.strokeStyle = 'rgba(180,170,155,0.15)';
+  ctx.lineWidth = 1;
+  for (let y = 30; y < H; y += 30) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  if (!levelData) return;
+
+  // Background decorations
+  const seed = currentLevel * 1000;
+  if (levelData.skyElements === 'trees') {
+    // Sketch trees in background
+    for (let i = 0; i < 12; i++) {
+      const tx = ((i * 250 + 100 + seed) % (levelData.totalWidth + 200)) - cameraX * 0.4;
+      if (tx < -80 || tx > W + 80) continue;
+      const th = 80 + (i * 37 % 50);
+      // Trunk
+      ctx.fillStyle = '#8B7355';
+      ctx.fillRect(tx - 4, H - 120 - th + th, 8, th * 0.6);
+      // Canopy
+      sketchCircle(tx, H - 120 - th * 0.3, 30 + (i % 3) * 8, 'rgba(139,195,74,0.3)', 'rgba(100,150,50,0.4)');
+      sketchCircle(tx - 15, H - 120 - th * 0.2, 22 + (i % 2) * 6, 'rgba(139,195,74,0.25)', 'rgba(100,150,50,0.35)');
+    }
+    // Clouds
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 350 + 50) % (W + 200)) - (cameraX * 0.1 % (W + 200));
+      drawCloud(cx, 50 + i * 25);
+    }
+  } else if (levelData.skyElements === 'castle') {
+    // Dark atmosphere
+    ctx.fillStyle = 'rgba(60,50,50,0.08)';
+    ctx.fillRect(0, 0, W, H);
+    // Distant castle towers
+    for (let i = 0; i < 4; i++) {
+      const tx = ((i * 400 + 200) % (levelData.totalWidth)) - cameraX * 0.2;
+      if (tx < -60 || tx > W + 60) continue;
+      ctx.fillStyle = 'rgba(100,90,80,0.15)';
+      ctx.fillRect(tx - 15, 100, 30, 200);
+      // Battlements
+      for (let b = 0; b < 4; b++) {
+        ctx.fillRect(tx - 20 + b * 12, 90, 8, 15);
+      }
+    }
+    // Bats in background
+    for (let i = 0; i < 6; i++) {
+      const bx = ((i * 300 + frameCount * 0.5 + seed) % (W + 100));
+      const by = 80 + Math.sin(frameCount * 0.03 + i) * 30;
+      drawBat(bx, by, 0.5);
+    }
+  }
+}
+
+function drawCloud(x, y) {
+  ctx.fillStyle = 'rgba(220,215,205,0.5)';
+  ctx.beginPath();
+  ctx.arc(x, y, 20, 0, Math.PI * 2);
+  ctx.arc(x + 20, y - 8, 18, 0, Math.PI * 2);
+  ctx.arc(x + 38, y, 22, 0, Math.PI * 2);
+  ctx.arc(x + 18, y + 5, 16, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBat(x, y, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#3a3a3a';
+  const wingAngle = Math.sin(frameCount * 0.15) * 0.4;
+  // Body
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  // Wings
+  ctx.beginPath();
+  ctx.moveTo(-3, 0);
+  ctx.quadraticCurveTo(-18, -12 + wingAngle * 15, -25, 2 + wingAngle * 10);
+  ctx.quadraticCurveTo(-15, -2, -3, 0);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(3, 0);
+  ctx.quadraticCurveTo(18, -12 + wingAngle * 15, 25, 2 + wingAngle * 10);
+  ctx.quadraticCurveTo(15, -2, 3, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPlatforms() {
+  for (const p of levelData.platforms) {
+    const sx = p.x - cameraX;
+    if (sx + p.w < -50 || sx > W + 50) continue;
+
+    if (p.type === 'ground') {
+      // Ground with grass/stone top
+      sketchRect(sx, p.y, p.w, p.h, levelData.groundColor, '#3a3a3a');
+      // Grass tufts or stone line
+      if (currentLevel === 0) {
+        for (let g = sx; g < sx + p.w; g += 15) {
+          ctx.strokeStyle = '#6a9f2a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(g, p.y);
+          ctx.lineTo(g - 3, p.y - 6);
+          ctx.moveTo(g + 4, p.y);
+          ctx.lineTo(g + 7, p.y - 5);
+          ctx.stroke();
+        }
+      } else {
+        // Stone pattern
+        for (let g = sx + 10; g < sx + p.w - 10; g += 30) {
+          ctx.strokeStyle = 'rgba(58,58,58,0.3)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(g, p.y + 8);
+          ctx.lineTo(g, p.y + p.h - 5);
+          ctx.stroke();
+        }
+      }
+    } else {
+      // Floating platform
+      const pColor = currentLevel === 0 ? '#c9a96e' : '#8a7a6a';
+      sketchRect(sx, p.y, p.w, p.h, pColor, '#3a3a3a');
+      // Cross-hatch for wood/stone feel
+      ctx.strokeStyle = 'rgba(58,58,58,0.2)';
+      ctx.lineWidth = 1;
+      for (let l = sx + 5; l < sx + p.w; l += 12) {
+        ctx.beginPath();
+        ctx.moveTo(l, p.y + 3);
+        ctx.lineTo(l + 6, p.y + p.h - 3);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawPlayer() {
+  const sx = player.x - cameraX;
+  const f = player.facing;
+
+  ctx.save();
+  ctx.translate(sx + player.w / 2, player.y + player.h / 2);
+  if (f < 0) ctx.scale(-1, 1);
+
+  // Wobble when walking
+  const wobble = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(frameCount * 0.3) * 2 : 0;
+
+  // Body (dress shape)
+  ctx.fillStyle = '#d4526e';
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-8, -5);
+  ctx.lineTo(-12, 18);
+  ctx.lineTo(12, 18);
+  ctx.lineTo(8, -5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Head
+  sketchCircle(0, -12, 9, '#fdd9b5', '#3a3a3a');
+
+  // Hair
+  ctx.fillStyle = '#4a3728';
+  ctx.beginPath();
+  ctx.arc(0, -16, 9, -Math.PI, 0);
+  ctx.lineTo(10, -10);
+  ctx.quadraticCurveTo(12, -6, 11, -2);
+  ctx.lineTo(9, -8);
+  ctx.arc(0, -16, 6, 0, -Math.PI, true);
+  ctx.lineTo(-9, -8);
+  ctx.lineTo(-11, -2);
+  ctx.quadraticCurveTo(-12, -6, -10, -10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#3a3a3a';
+  ctx.beginPath();
+  ctx.arc(-3, -12, 1.5, 0, Math.PI * 2);
+  ctx.arc(4, -12, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Smile
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0.5, -9, 3, 0.1, Math.PI - 0.1);
+  ctx.stroke();
+
+  // Legs (walking animation)
+  const legAnim = player.onGround && Math.abs(player.vx) > 0.5 ? Math.sin(frameCount * 0.25) * 5 : 0;
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-4, 18);
+  ctx.lineTo(-4 - legAnim, 20 + Math.abs(wobble));
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(4, 18);
+  ctx.lineTo(4 + legAnim, 20 + Math.abs(wobble));
+  ctx.stroke();
+
+  // Small crown/tiara
+  ctx.fillStyle = '#ffd700';
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-5, -21);
+  ctx.lineTo(-4, -26);
+  ctx.lineTo(-1, -22);
+  ctx.lineTo(1, -28);
+  ctx.lineTo(3, -22);
+  ctx.lineTo(5, -26);
+  ctx.lineTo(6, -21);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawEnemies() {
+  for (const e of levelData.enemies) {
+    if (e.dead) continue;
+    const sx = e.x - cameraX;
+    if (sx < -50 || sx > W + 50) continue;
+
+    if (e.type === 'mushroom') {
+      // Sketchy mushroom enemy
+      ctx.save();
+      ctx.translate(sx + e.w / 2, e.y + e.h / 2);
+      // Body
+      ctx.fillStyle = '#c8a87c';
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 8, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Cap
+      ctx.fillStyle = '#e74c3c';
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 14, 10, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = '#3a3a3a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Spots
+      ctx.fillStyle = '#fff';
+      sketchCircle(-5, -8, 3, '#fff', '#c0392b');
+      sketchCircle(5, -6, 2.5, '#fff', '#c0392b');
+      // Angry eyes
+      ctx.fillStyle = '#3a3a3a';
+      ctx.fillRect(-5, 0, 3, 3);
+      ctx.fillRect(3, 0, 3, 3);
+      // Feet wobble
+      const fw = Math.sin(frameCount * 0.2) * 2;
+      ctx.strokeStyle = '#3a3a3a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-5, 14); ctx.lineTo(-6 + fw, 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5, 14); ctx.lineTo(6 - fw, 16); ctx.stroke();
+      ctx.restore();
+    } else if (e.type === 'knight') {
+      // Armored knight enemy
+      ctx.save();
+      ctx.translate(sx + e.w / 2, e.y + e.h / 2);
+      // Body armor
+      ctx.fillStyle = '#6c6c6c';
+      ctx.strokeStyle = '#3a3a3a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9, -5);
+      ctx.lineTo(-11, 14);
+      ctx.lineTo(11, 14);
+      ctx.lineTo(9, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Helmet
+      ctx.fillStyle = '#888';
+      ctx.beginPath();
+      ctx.arc(0, -8, 10, Math.PI, 0);
+      ctx.lineTo(10, -3);
+      ctx.lineTo(-10, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Visor slit
+      ctx.strokeStyle = '#3a3a3a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -5);
+      ctx.lineTo(6, -5);
+      ctx.stroke();
+      // Red eyes behind visor
+      ctx.fillStyle = '#e74c3c';
+      ctx.beginPath();
+      ctx.arc(-3, -6, 1.5, 0, Math.PI * 2);
+      ctx.arc(3, -6, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Sword
+      const sw = Math.sin(frameCount * 0.1) * 8;
+      ctx.strokeStyle = '#999';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(20, -10 + sw);
+      ctx.stroke();
+      ctx.fillStyle = '#ccc';
+      ctx.beginPath();
+      ctx.moveTo(20, -12 + sw);
+      ctx.lineTo(22, -10 + sw);
+      ctx.lineTo(20, -8 + sw);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawCoins() {
+  for (const c of levelData.coinsList) {
+    if (c.collected) continue;
+    const sx = c.x - cameraX;
+    if (sx < -20 || sx > W + 20) continue;
+    const bob = Math.sin(frameCount * 0.06 + c.x) * 3;
+    // Gem shape
+    ctx.fillStyle = '#ffd700';
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, c.y - 8 + bob);
+    ctx.lineTo(sx + 8, c.y + bob);
+    ctx.lineTo(sx, c.y + 8 + bob);
+    ctx.lineTo(sx - 8, c.y + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Sparkle
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(sx - 2, c.y - 3 + bob, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawFireTraps() {
+  if (!levelData.fireTraps) return;
+  for (const f of levelData.fireTraps) {
+    const sx = f.x - cameraX;
+    if (sx < -30 || sx > W + 30) continue;
+    // Base
+    sketchRect(sx - 8, f.y, 16, 30, '#5a5a5a', '#3a3a3a');
+    // Fire when active
+    if (f.active) {
+      for (let i = 0; i < 5; i++) {
+        const fy = f.y - 10 - i * 12 - Math.random() * 8;
+        const fr = 6 - i;
+        ctx.fillStyle = i < 2 ? '#e74c3c' : (i < 4 ? '#f39c12' : '#ffd700');
+        ctx.globalAlpha = 0.8 - i * 0.12;
+        ctx.beginPath();
+        ctx.arc(sx + (Math.random() - 0.5) * 4, fy, fr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawGoal() {
+  const sx = levelData.goalX - cameraX;
+  if (sx < -60 || sx > W + 60) return;
+
+  if (currentLevel === 0) {
+    // Mystical gate
+    ctx.fillStyle = '#8B7355';
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 3;
+    sketchRect(sx - 5, 360, 10, 80, '#8B7355', '#3a3a3a');
+    sketchRect(sx + 45, 360, 10, 80, '#8B7355', '#3a3a3a');
+    // Arch
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(sx + 25, 365, 28, Math.PI, 0);
+    ctx.stroke();
+    // Glow
+    ctx.fillStyle = `rgba(255, 215, 0, ${0.2 + Math.sin(frameCount * 0.05) * 0.1})`;
+    ctx.beginPath();
+    ctx.arc(sx + 25, 400, 30, 0, Math.PI * 2);
+    ctx.fill();
+    drawText("EXIT", sx + 8, 410, 16, '#3a3a3a');
+  } else {
+    // Castle tower with prince
+    sketchRect(sx - 10, 330, 60, 110, '#8a7a6a', '#3a3a3a');
+    // Battlements
+    for (let b = 0; b < 5; b++) {
+      sketchRect(sx - 12 + b * 14, 320, 10, 14, '#8a7a6a', '#3a3a3a');
+    }
+    // Window
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(sx + 20, 370, 10, Math.PI, 0);
+    ctx.fillRect(sx + 10, 370, 20, 15);
+    ctx.fill();
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx + 20, 370, 10, Math.PI, 0);
+    ctx.moveTo(sx + 10, 370);
+    ctx.lineTo(sx + 10, 385);
+    ctx.lineTo(sx + 30, 385);
+    ctx.lineTo(sx + 30, 370);
+    ctx.stroke();
+    // Prince waving
+    const wave = Math.sin(frameCount * 0.08) * 5;
+    ctx.fillStyle = '#5b9bd5';
+    ctx.beginPath();
+    ctx.arc(sx + 20, 365, 6, 0, Math.PI * 2);
+    ctx.fill(); // head
+    ctx.fillStyle = '#fdd9b5';
+    ctx.beginPath();
+    ctx.arc(sx + 20, 362, 5, 0, Math.PI * 2);
+    ctx.fill();
+    // Crown
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.moveTo(sx + 16, 358);
+    ctx.lineTo(sx + 17, 354);
+    ctx.lineTo(sx + 20, 357);
+    ctx.lineTo(sx + 23, 354);
+    ctx.lineTo(sx + 24, 358);
+    ctx.closePath();
+    ctx.fill();
+    // Waving arm
+    ctx.strokeStyle = '#5b9bd5';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(sx + 25, 368);
+    ctx.lineTo(sx + 30, 360 + wave);
+    ctx.stroke();
+    drawText("Help!", sx + 10, 350, 14, '#d4526e');
+  }
+}
+
+function drawHUD() {
+  // Hearts
+  for (let i = 0; i < 3; i++) {
+    const hx = 20 + i * 30;
+    if (i < hearts) {
+      ctx.fillStyle = '#d4526e';
+    } else {
+      ctx.fillStyle = '#ddd';
+    }
+    ctx.beginPath();
+    ctx.moveTo(hx, 30);
+    ctx.bezierCurveTo(hx, 26, hx - 7, 20, hx - 12, 25);
+    ctx.bezierCurveTo(hx - 18, 32, hx, 42, hx, 45);
+    ctx.bezierCurveTo(hx, 42, hx + 18, 32, hx + 12, 25);
+    ctx.bezierCurveTo(hx + 7, 20, hx, 26, hx, 30);
+    ctx.fill();
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Coins
+  ctx.fillStyle = '#ffd700';
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(130, 24);
+  ctx.lineTo(138, 32);
+  ctx.lineTo(130, 40);
+  ctx.lineTo(122, 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  drawText(`x ${coins}`, 145, 38, 20, '#3a3a3a');
+
+  // Level name
+  drawText(levelData.name, W / 2, 30, 20, '#888', 'center');
+}
+
+// ============================================
+// PHYSICS & COLLISIONS
+// ============================================
+function updatePlayer() {
+  // Input
+  const left = keys['ArrowLeft'] || keys['KeyA'] || mobileLeft;
+  const right = keys['ArrowRight'] || keys['KeyD'] || mobileRight;
+  const jump = keys['Space'] || keys['ArrowUp'] || keys['KeyW'] || mobileJump;
+
+  if (left) {
+    player.vx = -MOVE_SPEED;
+    player.facing = -1;
+  } else if (right) {
+    player.vx = MOVE_SPEED;
+    player.facing = 1;
+  } else {
+    player.vx *= 0.75;
+    if (Math.abs(player.vx) < 0.2) player.vx = 0;
+  }
+
+  if (jump && player.onGround) {
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+  }
+
+  // Gravity
+  player.vy += GRAVITY;
+  if (player.vy > 14) player.vy = 14;
+
+  // Move X
+  player.x += player.vx;
+  if (player.x < 0) player.x = 0;
+  if (player.x > levelData.totalWidth - player.w) player.x = levelData.totalWidth - player.w;
+
+  // Collide X with platforms
+  for (const p of levelData.platforms) {
+    if (boxOverlap(player, p)) {
+      if (player.vx > 0) player.x = p.x - player.w;
+      else if (player.vx < 0) player.x = p.x + p.w;
+      player.vx = 0;
+    }
+  }
+
+  // Move Y
+  player.y += player.vy;
+  player.onGround = false;
+
+  // Collide Y with platforms
+  for (const p of levelData.platforms) {
+    if (boxOverlap(player, p)) {
+      if (player.vy > 0) {
+        player.y = p.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.vy < 0) {
+        player.y = p.y + p.h;
+        player.vy = 0;
+      }
+    }
+  }
+
+  // Fall into pit
+  if (player.y > H + 50) {
+    takeDamage();
+  }
+
+  // Camera
+  const targetCam = player.x - W * 0.35;
+  cameraX += (targetCam - cameraX) * 0.1;
+  if (cameraX < 0) cameraX = 0;
+  if (cameraX > levelData.totalWidth - W) cameraX = levelData.totalWidth - W;
+}
+
+function boxOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function updateEnemies() {
+  for (const e of levelData.enemies) {
+    if (e.dead) continue;
+    e.x += e.speed * e.dir;
+    if (e.x <= e.startX) e.dir = 1;
+    if (e.x >= e.endX) e.dir = -1;
+
+    // Check collision with player
+    if (boxOverlap(player, {x: e.x, y: e.y, w: e.w, h: e.h})) {
+      // If player is falling on top, kill enemy
+      if (player.vy > 0 && player.y + player.h < e.y + e.h * 0.6) {
+        e.dead = true;
+        player.vy = -8;
+        coins += 2;
+      } else {
+        takeDamage();
+      }
+    }
+  }
+}
+
+function updateFireTraps() {
+  if (!levelData.fireTraps) return;
+  for (const f of levelData.fireTraps) {
+    f.timer++;
+    if (f.timer % f.interval < f.interval * 0.4) {
+      f.active = true;
+      // Check collision
+      if (f.active && boxOverlap(player, {x: f.x - 8, y: f.y - 60, w: 16, h: 60})) {
+        takeDamage();
+      }
+    } else {
+      f.active = false;
+    }
+  }
+}
+
+function updateCoins() {
+  for (const c of levelData.coinsList) {
+    if (c.collected) continue;
+    if (Math.abs(player.x + player.w / 2 - c.x) < 20 && Math.abs(player.y + player.h / 2 - c.y) < 20) {
+      c.collected = true;
+      coins++;
+    }
+  }
+}
+
+function checkGoal() {
+  if (player.x + player.w >= levelData.goalX) {
+    if (currentLevel === 0) {
+      showRiddle();
+    } else {
+      // Second riddle then victory
+      showRiddle();
+    }
+  }
+}
+
+function takeDamage() {
+  hearts--;
+  if (hearts <= 0) {
+    gameState = 'gameover';
+    document.getElementById('gameover-text').textContent = `${playerName} stumbled on her quest. But every hero gets back up!`;
+    showScreen('gameover-screen');
+  } else {
+    // Reset player position
+    player.x = 80;
+    player.y = 300;
+    player.vx = 0;
+    player.vy = 0;
+  }
+}
+
+// ============================================
+// GAME FLOW
+// ============================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
+  document.getElementById(id).classList.add('visible');
+  document.getElementById('ui-overlay').classList.add('active');
+}
+
+function hideAllScreens() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
+  document.getElementById('ui-overlay').classList.remove('active');
+}
+
+function startIntro() {
+  gameState = 'intro';
+  introTimer = 0;
+  fallingY = -100;
+  showScreen('intro-screen');
+  const introTexts = [
+    `${playerName} reaches for her phone and suddenly the screen glows bright...`,
+    "The light pulls her in! She's falling through layers of sketched worlds...",
+    "She lands with a soft thud in a world drawn in pencil and ink.",
+    `A voice echoes: '${playerName}, the prince is trapped in the castle! Only you can save him!'`
+  ];
+  let step = 0;
+  const introInterval = setInterval(() => {
+    step++;
+    if (step < introTexts.length) {
+      document.getElementById('intro-text').textContent = introTexts[step];
+    } else {
+      clearInterval(introInterval);
+      currentLevel = 0;
+      showLevelIntro();
+    }
+  }, 2200);
+}
+
+function showLevelIntro() {
+  const lvl = levels[currentLevel];
+  document.getElementById('level-intro-title').textContent = `Level ${currentLevel + 1}: ${lvl.name}`;
+  document.getElementById('level-intro-desc').textContent = lvl.desc;
+  showScreen('level-intro-screen');
+}
+
+function startLevel() {
+  levelData = JSON.parse(JSON.stringify(levels[currentLevel]));
+  // Restore non-serializable defaults
+  if (currentLevel === 1 && levelData.fireTraps) {
+    levelData.fireTraps.forEach((f, i) => {
+      f.timer = levels[1].fireTraps[i].timer;
+    });
+  }
+  resetPlayer();
+  cameraX = 0;
+  if (currentLevel === 0) { hearts = 3; coins = 0; }
+  gameState = 'playing';
+  hideAllScreens();
+}
+
+function showRiddle() {
+  gameState = 'riddle';
+  const riddle = riddles[currentRiddleIndex % riddles.length];
+  document.getElementById('riddle-text').textContent = riddle.question;
+  document.getElementById('riddle-feedback').textContent = '';
+  const optionsDiv = document.getElementById('riddle-options');
+  optionsDiv.innerHTML = '';
+  riddle.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'riddle-btn';
+    btn.textContent = opt;
+    btn.onclick = () => answerRiddle(i);
+    optionsDiv.appendChild(btn);
+  });
+  showScreen('riddle-screen');
+}
+
+function answerRiddle(idx) {
+  const riddle = riddles[currentRiddleIndex % riddles.length];
+  const fb = document.getElementById('riddle-feedback');
+  if (idx === riddle.answer) {
+    fb.style.color = '#27ae60';
+    fb.textContent = 'Correct! The gate swings open...';
+    currentRiddleIndex++;
+    setTimeout(() => {
+      if (currentLevel === 0) {
+        currentLevel = 1;
+        showLevelIntro();
+      } else {
+        // Victory!
+        gameState = 'victory';
+        document.getElementById('victory-title').textContent = `${playerName} Saves the Prince!`;
+        document.getElementById('final-score').textContent = `Gems collected: ${coins} | Hearts remaining: ${'❤️'.repeat(hearts)}${'🤍'.repeat(3 - hearts)}`;
+        showScreen('victory-screen');
+      }
+    }, 1500);
+  } else {
+    fb.style.color = '#d4526e';
+    fb.textContent = 'Not quite... try again!';
+  }
+}
+
+function retryLevel() {
+  hearts = 3;
+  startLevel();
+}
+
+function resetGame() {
+  currentLevel = 0;
+  currentRiddleIndex = 0;
+  hearts = 3;
+  coins = 0;
+  gameState = 'title';
+  showScreen('title-screen');
+}
+
+// ============================================
+// INTRO FALLING ANIMATION
+// ============================================
+function drawIntroFalling() {
+  ctx.fillStyle = '#faf6ee';
+  ctx.fillRect(0, 0, W, H);
+
+  // Swirling sketch lines
+  ctx.strokeStyle = 'rgba(58,58,58,0.2)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 20; i++) {
+    const angle = (frameCount * 0.02 + i * 0.5);
+    const r = 50 + i * 15 + Math.sin(frameCount * 0.01) * 20;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, r, angle, angle + 1);
+    ctx.stroke();
+  }
+
+  // Falling player silhouette
+  fallingY += 2.5;
+  const my = Math.min(fallingY, H / 2);
+  const rot = Math.sin(frameCount * 0.08) * 0.15;
+
+  ctx.save();
+  ctx.translate(W / 2, my);
+  ctx.rotate(rot);
+  // Simple player figure
+  ctx.fillStyle = '#d4526e';
+  ctx.beginPath();
+  ctx.moveTo(-10, -5);
+  ctx.lineTo(-14, 20);
+  ctx.lineTo(14, 20);
+  ctx.lineTo(10, -5);
+  ctx.closePath();
+  ctx.fill();
+  sketchCircle(0, -14, 10, '#fdd9b5', '#3a3a3a');
+  // Hair
+  ctx.fillStyle = '#4a3728';
+  ctx.beginPath();
+  ctx.arc(0, -18, 10, -Math.PI, 0);
+  ctx.fill();
+  // Arms flailing
+  const armA = Math.sin(frameCount * 0.15) * 30;
+  ctx.strokeStyle = '#fdd9b5';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-22, -10 + armA); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(22, -10 - armA); ctx.stroke();
+  ctx.restore();
+
+  drawText(playerName + " is falling...", W / 2, H - 60, 24, '#888', 'center');
+}
+
+// ============================================
+// MAIN LOOP
+// ============================================
+function gameLoop() {
+  frameCount++;
+
+  // Scale canvas drawing
+  ctx.save();
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+  if (gameState === 'intro') {
+    drawIntroFalling();
+  } else if (gameState === 'playing') {
+    updatePlayer();
+    updateEnemies();
+    updateFireTraps();
+    updateCoins();
+    checkGoal();
+    drawBackground();
+    drawPlatforms();
+    drawFireTraps();
+    drawCoins();
+    drawGoal();
+    drawEnemies();
+    drawPlayer();
+    drawHUD();
+  } else if (gameState === 'title' || gameState === 'gameover' || gameState === 'victory' || gameState === 'riddle') {
+    // Draw game in background if level loaded
+    if (levelData) {
+      drawBackground();
+      drawPlatforms();
+      drawFireTraps();
+      drawCoins();
+      drawGoal();
+      drawEnemies();
+      drawPlayer();
+      drawHUD();
+      // Dim overlay
+      ctx.fillStyle = 'rgba(250,246,238,0.5)';
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      // Title background
+      ctx.fillStyle = '#faf6ee';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(180,170,155,0.15)';
+      ctx.lineWidth = 1;
+      for (let y = 30; y < H; y += 30) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      // Decorative sketches on title
+      drawCloud(150, 100);
+      drawCloud(500, 80);
+      drawCloud(680, 130);
+      // Little castle sketch
+      ctx.fillStyle = 'rgba(138,122,106,0.3)';
+      ctx.fillRect(600, 280, 60, 100);
+      for (let b = 0; b < 5; b++) ctx.fillRect(596 + b * 14, 270, 10, 14);
+      // Little player sketch
+      ctx.fillStyle = 'rgba(212,82,110,0.3)';
+      ctx.beginPath();
+      ctx.moveTo(150, 350);
+      ctx.lineTo(140, 380);
+      ctx.lineTo(170, 380);
+      ctx.lineTo(160, 350);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(155, 340, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+  requestAnimationFrame(gameLoop);
+}
+
+// Start!
+gameLoop();
+</script>
+</body>
+</html>
